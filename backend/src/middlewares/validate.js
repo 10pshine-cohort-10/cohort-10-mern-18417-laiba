@@ -76,4 +76,61 @@ function validateLogin(req, res, next) {
   next();
 }
 
-module.exports = { validateSignup, validateLogin };
+// ---------- Notes ----------
+
+const TITLE_MAX = 255;
+const CONTENT_MAX_BYTES = 500 * 1024; // ~500 KB of HTML
+const SEARCH_MAX = 100;
+const INT_UNSIGNED_MAX = 4294967295; // largest notes.id MySQL can store
+const POSITIVE_INT_PATTERN = /^[1-9]\d{0,9}$/;
+
+function validateNoteId(req, res, next) {
+  const { id } = req.params;
+  if (!POSITIVE_INT_PATTERN.test(id) || Number(id) > INT_UNSIGNED_MAX) {
+    throw new BadRequestError('Note id must be a positive integer');
+  }
+  next();
+}
+
+function validateNoteBody(req, res, next) {
+  const { title, content } = getBody(req);
+
+  if (!isNonEmptyString(title)) {
+    throw new BadRequestError('Title is required');
+  }
+  if (title.trim().length > TITLE_MAX) {
+    throw new BadRequestError(`Title must be at most ${TITLE_MAX} characters`);
+  }
+  if (content !== undefined && content !== null && typeof content !== 'string') {
+    throw new BadRequestError('Content must be a string');
+  }
+  if (typeof content === 'string' && Buffer.byteLength(content, 'utf8') > CONTENT_MAX_BYTES) {
+    throw new BadRequestError('Content is too long (max 500 KB)');
+  }
+
+  req.body = { title: title.trim(), content: content ?? '' };
+  next();
+}
+
+function validateNoteSearch(req, res, next) {
+  const { search } = req.query;
+  if (search === undefined) {
+    return next();
+  }
+  // ?search=a&search=b would arrive as an array
+  if (typeof search !== 'string') {
+    throw new BadRequestError('Search must be a single text value');
+  }
+  if (search.trim().length > SEARCH_MAX) {
+    throw new BadRequestError(`Search must be at most ${SEARCH_MAX} characters`);
+  }
+  return next();
+}
+
+module.exports = {
+  validateSignup,
+  validateLogin,
+  validateNoteId,
+  validateNoteBody,
+  validateNoteSearch,
+};

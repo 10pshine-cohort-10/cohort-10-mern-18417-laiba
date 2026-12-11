@@ -20,7 +20,8 @@
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.26.6",
     "pino": "^10.4.0",
-    "pino-http": "^11.0.0"
+    "pino-http": "^11.0.0",
+    "sanitize-html": "^2.18.2"
   },
   "devDependencies": {
     "chai": "^4.5.0",
