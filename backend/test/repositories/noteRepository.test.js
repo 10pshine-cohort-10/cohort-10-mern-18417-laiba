@@ -41,8 +41,9 @@ describe('repositories/noteRepository', () => {
       await noteRepository.findAllByUser(5, '50%_off!');
 
       const [sql, params] = execute.firstCall.args;
-      expect(sql).to.include("title LIKE ? ESCAPE '!'");
-      expect(sql).to.include("content LIKE ? ESCAPE '!'");
+      // The OR must be inside parentheses under the user_id condition; otherwise
+      // "user_id = ? AND title LIKE ? OR content LIKE ?" would match other users' notes.
+      expect(sql).to.include("WHERE user_id = ? AND (title LIKE ? ESCAPE '!' OR content LIKE ? ESCAPE '!')");
       expect(sql).to.not.include('50%');
       expect(params).to.deep.equal([5, '%50!%!_off!!%', '%50!%!_off!!%']);
     });

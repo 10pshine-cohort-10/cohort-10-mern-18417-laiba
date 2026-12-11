@@ -66,13 +66,27 @@ describe('middlewares/validate', () => {
       await fail(validateSignup, { body: { ...VALID_SIGNUP, email: tooLong } }, 'Email must be at most 255 characters');
     });
 
+    it('checks the email length AFTER normalizing (trim + lowercase)', async () => {
+      // Surrounding spaces don't count: 255 chars after trimming is fine.
+      const exactly255 = `${'a'.repeat(249)}@b.com`;
+      const { req } = pass(validateSignup, { body: { ...VALID_SIGNUP, email: `   ${exactly255}   ` } });
+      expect(req.body.email).to.equal(exactly255);
+
+      // "İ" (1 char) lowercases to "i̇" (2 chars): 255 before, 265 after normalizing.
+      const growsWhenLowercased = `${'İ'.repeat(10)}${'a'.repeat(239)}@b.com`;
+      expect(growsWhenLowercased).to.have.length(255);
+      await fail(validateSignup, { body: { ...VALID_SIGNUP, email: growsWhenLowercased } }, 'Email must be at most 255 characters');
+      await fail(validateLogin, { body: { email: growsWhenLowercased, password: 'x' } }, 'Email must be at most 255 characters');
+    });
+
     it('validates the password (8 to 72 bytes)', async () => {
       await fail(validateSignup, { body: { ...VALID_SIGNUP, password: undefined } }, 'Password is required');
       await fail(validateSignup, { body: { ...VALID_SIGNUP, password: 12345678 } }, 'Password is required');
       await fail(validateSignup, { body: { ...VALID_SIGNUP, password: '1234567' } }, 'Password must be at least 8 characters');
-      await fail(validateSignup, { body: { ...VALID_SIGNUP, password: 'a'.repeat(73) } }, 'Password must be at most 72 characters');
+      const tooLongMessage = 'Password must be at most 72 bytes in UTF-8 (accents and emoji use more than 1 byte)';
+      await fail(validateSignup, { body: { ...VALID_SIGNUP, password: 'a'.repeat(73) } }, tooLongMessage);
       // 37 characters but 74 bytes (é = 2 bytes): bcrypt would silently cut it
-      await fail(validateSignup, { body: { ...VALID_SIGNUP, password: 'é'.repeat(37) } });
+      await fail(validateSignup, { body: { ...VALID_SIGNUP, password: 'é'.repeat(37) } }, tooLongMessage);
       pass(validateSignup, { body: { ...VALID_SIGNUP, password: 'a'.repeat(72) } });
       pass(validateSignup, { body: { ...VALID_SIGNUP, password: '12345678' } });
     });

@@ -29,7 +29,7 @@ describe('middlewares/auth requireAuth', () => {
   });
 
   it('rejects a header that is not "Bearer <token>"', async () => {
-    for (const header of ['Basic abc123', 'bearer abc', 'Bearer ', 'Bearer    ', 'abc']) {
+    for (const header of ['Basic abc123', 'Bearer', 'Bearerabc', 'Bearer ', 'Bearer    ', 'bearer   ', 'abc']) {
       const err = await catchError(run({ authorization: header }).call);
       expect(err.statusCode, header).to.equal(401);
     }
@@ -53,5 +53,24 @@ describe('middlewares/auth requireAuth', () => {
 
     expect(req.user).to.deep.equal({ id: 7, email: 'ann@example.com' });
     expect(next.calledOnceWithExactly()).to.equal(true);
+  });
+
+  it('accepts the Bearer scheme in any letter case (token case is kept)', () => {
+    const token = authService.signToken({ id: 7, email: 'ann@example.com' });
+
+    for (const scheme of ['bearer', 'BEARER', 'bEaReR']) {
+      const { req, next, call } = run({ authorization: `${scheme} ${token}` });
+      call();
+      expect(req.user, scheme).to.deep.equal({ id: 7, email: 'ann@example.com' });
+      expect(next.calledOnce, scheme).to.equal(true);
+    }
+  });
+
+  it('does not change the token\'s case (a lowercased token is rejected)', async () => {
+    const token = authService.signToken({ id: 7, email: 'ann@example.com' });
+
+    const err = await catchError(run({ authorization: `bearer ${token.toLowerCase()}` }).call);
+
+    expect(err.message).to.equal('Invalid token');
   });
 });

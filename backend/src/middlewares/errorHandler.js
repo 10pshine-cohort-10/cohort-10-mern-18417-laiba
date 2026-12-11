@@ -37,7 +37,14 @@ function errorHandler(err, req, res, next) {
   if (statusCode >= 500) {
     log.error({ err, statusCode }, 'Unhandled error');
   } else {
-    log.warn({ statusCode, errorMessage: err.message }, 'Request error');
+    // Log the mapped, client-safe message: a raw err.message could contain
+    // request data such as credentials.
+    log.warn({ statusCode, errorMessage: message }, 'Request error');
+  }
+
+  if (statusCode === 401) {
+    // Tells the client which authentication scheme to use (RFC 7235 / RFC 6750).
+    res.set('WWW-Authenticate', 'Bearer realm="notes-api"');
   }
 
   return res.status(statusCode).json({

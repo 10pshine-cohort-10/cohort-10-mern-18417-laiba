@@ -25,7 +25,14 @@ async function main() {
     if (err.code) console.error(`Code: ${err.code}`);
     process.exitCode = 1;
   } finally {
-    if (pool) await pool.end();
+    if (pool) {
+      try {
+        await pool.end();
+      } catch (endErr) {
+        console.error(`ERROR: could not close the database pool: ${endErr.message}`);
+        process.exitCode = 1;
+      }
+    }
   }
 }
 

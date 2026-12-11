@@ -75,7 +75,7 @@ route → middlewares (rate limit, auth, validate) → controller → service �
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 20 or newer (developed on Node 24)
+- [Node.js](https://nodejs.org/) **22.12.0 or newer** (required by `sanitize-html`; developed on Node 24)
 - [MySQL](https://dev.mysql.com/downloads/) 8, running locally, with the `mysql` command-line client
 
 ### 1. Install dependencies
@@ -160,8 +160,10 @@ npm run dev
 ```
 
 The API runs at `http://localhost:5000`. `npm run dev` restarts on file changes (nodemon); `npm start` runs
-it without watching. Press Ctrl+C to stop. The server finishes open requests and closes the DB pool
-before exiting.
+it without watching. Press Ctrl+C to stop. The server stops accepting new requests, finishes open ones
+and closes the DB pool. This graceful shutdown has a **10-second deadline**: if it takes longer, the
+process is force-exited. A forced exit may interrupt requests that are still running and the DB pool
+cleanup.
 
 ### npm scripts
 
@@ -199,7 +201,8 @@ Validation rules:
 
 - `name`: 1–100 characters.
 - `email`: valid format, max 255 characters. It is stored lowercase and trimmed.
-- `password`: 8–72 characters.
+- `password`: at least 8 characters, at most 72 bytes in UTF-8 (bcrypt's limit). Plain letters and digits
+  are 1 byte each; accented letters and emoji take 2–4 bytes, so such passwords can be shorter than 72 characters.
 
 JWT is stateless, so logout is done on the client by deleting the token. The endpoint records the logout
 in the logs.
@@ -248,7 +251,7 @@ Every error has the same shape:
 | Status | When |
 |---|---|
 | `400` | Invalid input, invalid JSON body, bad id |
-| `401` | Missing, invalid or expired token; wrong email or password |
+| `401` | Missing, invalid or expired token; wrong email or password. Includes the header `WWW-Authenticate: Bearer realm="notes-api"` |
 | `404` | Unknown route, or note not found |
 | `409` | Email already registered |
 | `413` | Request body larger than 1 MB |
@@ -259,8 +262,9 @@ Stack traces, SQL errors and other internal details are **never** sent to the cl
 server logs only.
 
 **`X-Request-Id`:** every response carries an `X-Request-Id` header. The same id appears in the error body
-(`requestId`) and in every log line for that request, so a reported error can be found in the logs
-quickly. A client may send its own `X-Request-Id` (letters, digits, `-`, `_`, max 64 characters);
+(`requestId`), in the HTTP request log line and in the error log line for that request, so a reported
+error can be found in the logs quickly. User activity logs (`auth.*`, `note.*`) do not carry the request
+id; they are linked by `userId` and `noteId`. A client may send its own `X-Request-Id` (letters, digits, `-`, `_`, max 64 characters);
 otherwise the server generates a UUID.
 
 ## Logging
@@ -323,7 +327,7 @@ npm run test:coverage
 - **`npm run test:coverage`** also prints a coverage table. It writes `coverage/lcov.info` (for SonarQube)
   and an HTML report you can open with `start coverage\lcov-report\index.html`.
 
-Current result: **101 passing**, about **99% line coverage** of `backend/src`. `server.js` is excluded
+Current result: **107 passing**, about **99% line coverage** of `backend/src`. `server.js` is excluded
 because it only starts the server.
 
 What is tested:

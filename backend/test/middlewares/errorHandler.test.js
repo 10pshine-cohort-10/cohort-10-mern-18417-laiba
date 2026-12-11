@@ -3,7 +3,7 @@ const sinon = require('sinon');
 
 const errorHandler = require('../../src/middlewares/errorHandler');
 const notFound = require('../../src/middlewares/notFound');
-const { AppError, NotFoundError } = require('../../src/utils/AppError');
+const { AppError, NotFoundError, UnauthorizedError } = require('../../src/utils/AppError');
 const { mockReq, mockRes } = require('../helpers/mockExpress');
 
 function fakeReq() {
@@ -27,6 +27,36 @@ describe('middlewares/errorHandler', () => {
     });
     expect(req.log.warn.calledOnce).to.equal(true);
     expect(req.log.error.called).to.equal(false);
+    expect(res.set.called).to.equal(false); // no auth challenge for non-401 errors
+  });
+
+  it('adds a WWW-Authenticate Bearer challenge to 401 responses', () => {
+    const res = mockRes();
+
+    errorHandler(new UnauthorizedError('Invalid token'), fakeReq(), res, sinon.spy());
+
+    expect(res.set.calledOnceWithExactly('WWW-Authenticate', 'Bearer realm="notes-api"')).to.equal(true);
+    expect(res.status.calledOnceWithExactly(401)).to.equal(true);
+    expect(res.json.firstCall.args[0].error.message).to.equal('Invalid token');
+  });
+
+  it('logs the safe mapped message for 4xx, not the raw error message', () => {
+    // A raw parser message can echo request data, e.g. part of a password.
+    const parseError = Object.assign(new SyntaxError('Unexpected token in JSON: {"password":"hunter2'), {
+      type: 'entity.parse.failed',
+      status: 400,
+    });
+    const req = fakeReq();
+    const res = mockRes();
+
+    errorHandler(parseError, req, res, sinon.spy());
+
+    expect(req.log.warn.firstCall.args[0]).to.deep.equal({
+      statusCode: 400,
+      errorMessage: 'Invalid JSON in request body',
+    });
+    expect(JSON.stringify(req.log.warn.firstCall.args)).to.not.include('hunter2');
+    expect(res.status.calledOnceWithExactly(400)).to.equal(true);
   });
 
   it('turns an invalid JSON body into 400', () => {

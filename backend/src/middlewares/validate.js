@@ -23,15 +23,21 @@ function checkName(name) {
   return null;
 }
 
+// Same normalization the service uses: this is the exact value that gets stored.
+function normalizeEmail(email) {
+  return typeof email === 'string' ? email.trim().toLowerCase() : email;
+}
+
+// Expects an already normalized email, so the length check matches what is stored
+// (lowercasing can change the length of some Unicode characters).
 function checkEmail(email) {
   if (!isNonEmptyString(email)) {
     return 'Email is required';
   }
-  const trimmed = email.trim();
-  if (trimmed.length > EMAIL_MAX) {
+  if (email.length > EMAIL_MAX) {
     return `Email must be at most ${EMAIL_MAX} characters`;
   }
-  if (!EMAIL_PATTERN.test(trimmed)) {
+  if (!EMAIL_PATTERN.test(email)) {
     return 'Email must be a valid email address';
   }
   return null;
@@ -45,7 +51,7 @@ function checkNewPassword(password) {
     return `Password must be at least ${PASSWORD_MIN} characters`;
   }
   if (Buffer.byteLength(password, 'utf8') > PASSWORD_MAX_BYTES) {
-    return `Password must be at most ${PASSWORD_MAX_BYTES} characters`;
+    return `Password must be at most ${PASSWORD_MAX_BYTES} bytes in UTF-8 (accents and emoji use more than 1 byte)`;
   }
   return null;
 }
@@ -57,22 +63,25 @@ function getBody(req) {
 
 function validateSignup(req, res, next) {
   const { name, email, password } = getBody(req);
-  const error = checkName(name) || checkEmail(email) || checkNewPassword(password);
+  const normalizedEmail = normalizeEmail(email);
+  const error = checkName(name) || checkEmail(normalizedEmail) || checkNewPassword(password);
   if (error) {
     throw new BadRequestError(error);
   }
-  req.body = { name: name.trim(), email: email.trim().toLowerCase(), password };
+  req.body = { name: name.trim(), email: normalizedEmail, password };
   next();
 }
 
 function validateLogin(req, res, next) {
   const { email, password } = getBody(req);
+  const normalizedEmail = normalizeEmail(email);
   const error =
-    checkEmail(email) || (typeof password !== 'string' || password.length === 0 ? 'Password is required' : null);
+    checkEmail(normalizedEmail) ||
+    (typeof password !== 'string' || password.length === 0 ? 'Password is required' : null);
   if (error) {
     throw new BadRequestError(error);
   }
-  req.body = { email: email.trim().toLowerCase(), password };
+  req.body = { email: normalizedEmail, password };
   next();
 }
 

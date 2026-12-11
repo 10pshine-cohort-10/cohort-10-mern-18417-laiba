@@ -115,6 +115,10 @@ describe('integration: Express app', () => {
       expect(list.body.notes).to.have.length(1);
       const search = await request(app).get('/api/notes?search=Milk').set('Authorization', tokenA);
       expect(search.body.notes).to.have.length(1);
+      // Case-insensitive like MySQL: "milk" finds "Milk"
+      const lowerSearch = await request(app).get('/api/notes?search=milk').set('Authorization', tokenA);
+      expect(lowerSearch.body.notes).to.have.length(1);
+      expect(lowerSearch.body.notes[0].id).to.equal(noteId);
 
       // Update
       const updated = await request(app)
@@ -150,9 +154,31 @@ describe('integration: Express app', () => {
       expect(gone.status).to.equal(404);
     });
 
+    it('lists newest updated first and never reuses a deleted note id', async () => {
+      const token = await signupAndLogin('Ann', 'ann@example.com');
+      const create = (title) => request(app).post('/api/notes').set('Authorization', token).send({ title });
+
+      const first = (await create('First')).body.note;
+      const second = (await create('Second')).body.note;
+      // Same timestamp is possible in fast tests, so id DESC breaks the tie
+      const list = await request(app).get('/api/notes').set('Authorization', token);
+      expect(list.body.notes.map((n) => n.id)).to.deep.equal([second.id, first.id]);
+
+      // Updating the older note moves it to the top
+      store.notes.find((n) => n.id === first.id).updated_at = new Date(Date.now() + 60_000);
+      const reordered = await request(app).get('/api/notes').set('Authorization', token);
+      expect(reordered.body.notes.map((n) => n.id)).to.deep.equal([first.id, second.id]);
+
+      // Delete the newest, create again: the id is new, like AUTO_INCREMENT
+      await request(app).delete(`/api/notes/${second.id}`).set('Authorization', token).expect(204);
+      const third = (await create('Third')).body.note;
+      expect(third.id).to.be.greaterThan(second.id);
+    });
+
     it('protects notes routes and validates input', async () => {
       const noToken = await request(app).get('/api/notes');
       expect(noToken.status).to.equal(401);
+      expect(noToken.headers['www-authenticate']).to.equal('Bearer realm="notes-api"');
 
       const tokenA = await signupAndLogin('Ann', 'ann@example.com');
       const badId = await request(app).get('/api/notes/abc').set('Authorization', tokenA);
