@@ -6,6 +6,7 @@ const pool = require('./config/db');
 const requestLogger = require('./middlewares/requestLogger');
 const notFound = require('./middlewares/notFound');
 const errorHandler = require('./middlewares/errorHandler');
+const authRoutes = require('./routes/authRoutes');
 
 const app = express();
 
@@ -31,7 +32,8 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-// Routes will be added here (auth, notes) in later steps.
+app.use('/api/auth', authRoutes);
+// Notes routes will be added here in a later step.
 
 // Must be last: unknown routes -> 404, then the global error handler
 app.use(notFound);
