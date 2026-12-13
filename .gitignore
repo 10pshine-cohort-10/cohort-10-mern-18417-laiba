@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Secrets (passwords, keys)
+.env
+
+# Logs
+logs/
+*.log
+
+# Test coverage & build output
+coverage/
+.nyc_output/
+dist/
+build/
+
+# SonarQube
+.scannerwork/
+
+# OS / editor
+.DS_Store
+Thumbs.db

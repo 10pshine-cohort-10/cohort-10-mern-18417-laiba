@@ -1,0 +1,12 @@
+{
+  "name": "cohort-10-mern-18417-laiba",
+  "private": true,
+  "description": "Notes App: root tooling (tests for both apps + SonarQube analysis)",
+  "scripts": {
+    "test:all": "npm --prefix backend run test:coverage && npm --prefix frontend run test:coverage && node scripts/fix-lcov-paths.js",
+    "sonar": "node scripts/sonar.js"
+  },
+  "devDependencies": {
+    "@sonar/scan": "^5.1.0"
+  }
+}
