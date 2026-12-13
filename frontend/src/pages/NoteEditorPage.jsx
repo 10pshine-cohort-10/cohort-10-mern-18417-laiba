@@ -107,7 +107,8 @@ function NoteEditor({ noteId }) {
       if (isNew) {
         const created = await notesApi.create(payload);
         setDirty(false);
-        navigate(`/notes/${created.id}`, { replace: true, state: { flash: 'Note created.' } });
+        // void: navigate() has nothing to wait for with BrowserRouter; void marks that on purpose.
+        void navigate(`/notes/${created.id}`, { replace: true, state: { flash: 'Note created.' } });
         return;
       }
 
@@ -130,7 +131,8 @@ function NoteEditor({ noteId }) {
 
   function handleCancel() {
     if (dirty && !window.confirm(DISCARD_MESSAGE)) return;
-    navigate('/');
+    // void: navigate() has nothing to wait for with BrowserRouter; void marks that on purpose.
+    void navigate('/');
   }
 
   async function handleDelete() {
@@ -140,7 +142,8 @@ function NoteEditor({ noteId }) {
     setDeleting(true);
     try {
       await notesApi.remove(noteId);
-      navigate('/', { replace: true, state: { flash: 'Note deleted.' } });
+      // void: navigate() has nothing to wait for with BrowserRouter; void marks that on purpose.
+      void navigate('/', { replace: true, state: { flash: 'Note deleted.' } });
     } catch (error) {
       setFormError(toDisplayError(error));
       setDeleting(false);

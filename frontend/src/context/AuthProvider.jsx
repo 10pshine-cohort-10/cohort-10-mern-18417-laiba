@@ -25,7 +25,8 @@ export default function AuthProvider({ children }) {
     () =>
       setUnauthorizedHandler(() => {
         clearSession();
-        navigate('/login', { replace: true });
+        // void: navigate() has nothing to wait for with BrowserRouter; void marks that on purpose.
+        void navigate('/login', { replace: true });
       }),
     [clearSession, navigate]
   );

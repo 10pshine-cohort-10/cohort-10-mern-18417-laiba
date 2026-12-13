@@ -7,6 +7,7 @@ const {
   validateNoteId,
   validateNoteBody,
   validateNoteSearch,
+  isValidEmail,
 } = require('../../src/middlewares/validate');
 const { BadRequestError } = require('../../src/utils/AppError');
 const { mockReq, mockRes } = require('../helpers/mockExpress');
@@ -89,6 +90,31 @@ describe('middlewares/validate', () => {
       await fail(validateSignup, { body: { ...VALID_SIGNUP, password: 'é'.repeat(37) } }, tooLongMessage);
       pass(validateSignup, { body: { ...VALID_SIGNUP, password: 'a'.repeat(72) } });
       pass(validateSignup, { body: { ...VALID_SIGNUP, password: '12345678' } });
+    });
+  });
+
+  describe('isValidEmail', () => {
+    it('accepts something@something.something', () => {
+      for (const email of ['ann@example.com', 'a.b+tag@sub.example.co', 'a@b.c', 'a@.b.c', 'a@b.c.']) {
+        expect(isValidEmail(email), email).to.equal(true);
+      }
+    });
+
+    it('rejects everything else', () => {
+      const bad = ['', 'nope', 'a@b', '@b.co', 'a@', 'a b@c.co', 'a@b .co', 'a@b.co\n', 'a\t@b.co',
+        'ann@@example.com', 'a@b@c.co', 'a@.b', 'a@b.', 'a@.', null, undefined, 42];
+      for (const email of bad) {
+        expect(isValidEmail(email), String(email)).to.equal(false);
+      }
+    });
+
+    it('finishes quickly on a very long malicious input (no regex backtracking)', () => {
+      const evil = `a@${'a.'.repeat(50000)}`; // made to be slow for backtracking regexes
+      const start = process.hrtime.bigint();
+      expect(isValidEmail(`${evil}@`)).to.equal(false);
+      expect(isValidEmail(`${'a'.repeat(100000)}@`)).to.equal(false);
+      const ms = Number(process.hrtime.bigint() - start) / 1e6;
+      expect(ms).to.be.below(100);
     });
   });
 

@@ -36,7 +36,8 @@ export default function ProfilePage() {
   async function handleLogout() {
     setLoggingOut(true);
     await logout(); // never throws: clears the session even if the API call fails
-    navigate('/login', { replace: true });
+    // void: navigate() has nothing to wait for with BrowserRouter; void marks that on purpose.
+    void navigate('/login', { replace: true });
   }
 
   function renderDetails() {

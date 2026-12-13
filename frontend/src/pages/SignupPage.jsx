@@ -19,7 +19,8 @@ export default function SignupPage() {
   const onSubmit = handleSubmit(async ({ name, email, password }) => {
     // confirmPassword is only checked here; it is never sent to the server.
     await signup({ name: name.trim(), email: email.trim(), password });
-    navigate('/', { replace: true });
+    // void: navigate() has nothing to wait for with BrowserRouter; void marks that on purpose.
+    void navigate('/', { replace: true });
   });
 
   return (

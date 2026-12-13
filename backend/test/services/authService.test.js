@@ -137,6 +137,44 @@ describe('services/authService', () => {
       expect(err).to.be.instanceOf(UnauthorizedError);
       expect(err.message).to.equal('Invalid email or password');
       expect(compare.calledOnce).to.equal(true); // timing-safe: compares against a dummy hash
+      expect(compare.firstCall.args).to.deep.equal(['Secret123', await authService.getDummyHash()]);
+    });
+  });
+
+  describe('getDummyHash', () => {
+    // A fresh copy of the module, so each test starts without a cached dummy hash.
+    function loadFreshAuthService() {
+      const modulePath = require.resolve('../../src/services/authService');
+      delete require.cache[modulePath];
+      const fresh = require('../../src/services/authService');
+      delete require.cache[modulePath]; // the other tests keep using the original copy
+      return fresh;
+    }
+
+    it('creates a real bcrypt hash (cost 12) at runtime, once, and caches it', async function () {
+      this.timeout(10000); // one real cost-12 hash
+      const service = loadFreshAuthService();
+      const hashSpy = sinon.spy(bcrypt, 'hash');
+
+      const [first, second] = await Promise.all([service.getDummyHash(), service.getDummyHash()]);
+
+      expect(first).to.match(/^\$2[aby]\$12\$/);
+      expect(second).to.equal(first);
+      expect(hashSpy.calledOnce).to.equal(true); // generated only on first use
+      expect(hashSpy.firstCall.args[0]).to.match(/^[0-9a-f]{64}$/); // from 32 random bytes
+    });
+
+    it('does not cache a failure: the next call tries again', async () => {
+      const service = loadFreshAuthService();
+      const hash = sinon.stub(bcrypt, 'hash');
+      hash.onFirstCall().rejects(new Error('boom'));
+      hash.onSecondCall().resolves('dummy-hash');
+
+      const err = await catchError(() => service.getDummyHash());
+
+      expect(err.message).to.equal('boom');
+      expect(await service.getDummyHash()).to.equal('dummy-hash');
+      expect(hash.calledTwice).to.equal(true);
     });
   });
 

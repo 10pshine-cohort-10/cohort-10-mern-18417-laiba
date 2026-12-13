@@ -1,3 +1,5 @@
+const crypto = require('node:crypto');
+
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
@@ -10,10 +12,21 @@ const BCRYPT_COST = 12;
 const JWT_ALGORITHM = 'HS256';
 const INVALID_CREDENTIALS = 'Invalid email or password';
 
-// A real bcrypt hash (cost 12) of a throwaway string. When the email is unknown we
-// still run bcrypt.compare against this, so the response takes the same time as a
-// wrong password and attackers can't tell which emails are registered.
-const DUMMY_HASH = '$2b$12$KMEU6pcl.xpnHxvSIQosy.xVqMilOQM6Rnse7EI6fOxTCIAw3hNFm';
+// Timing-safe login: when the email is unknown we still run bcrypt.compare, against
+// this dummy hash, so the response takes as long as a wrong password and attackers
+// can't tell which emails are registered. The hash is made at runtime from random
+// bytes (nothing secret lives in the code), once, on first use; the promise is cached.
+let dummyHashPromise = null;
+
+function getDummyHash() {
+  if (!dummyHashPromise) {
+    dummyHashPromise = bcrypt.hash(crypto.randomBytes(32).toString('hex'), BCRYPT_COST).catch((err) => {
+      dummyHashPromise = null; // don't cache a failure; try again next time
+      throw err;
+    });
+  }
+  return dummyHashPromise;
+}
 
 function normalizeEmail(email) {
   return String(email).trim().toLowerCase();
@@ -87,8 +100,9 @@ async function login({ email, password }) {
   const normalizedEmail = normalizeEmail(email);
   const row = await userRepository.findByEmail(normalizedEmail);
 
-  // Always run bcrypt, even for unknown emails (see DUMMY_HASH).
-  const passwordMatches = await bcrypt.compare(password, row ? row.password_hash : DUMMY_HASH);
+  // Always run bcrypt, even for unknown emails (see getDummyHash).
+  const hashToCheck = row ? row.password_hash : await getDummyHash();
+  const passwordMatches = await bcrypt.compare(password, hashToCheck);
 
   if (!row || !passwordMatches) {
     logger.warn(
@@ -127,4 +141,5 @@ module.exports = {
   verifyToken,
   normalizeEmail,
   toPublicUser,
+  getDummyHash,
 };

@@ -13,6 +13,7 @@ Repo layout:
 
 - `backend/`: Node.js + Express API (exists)
 - `frontend/`: React app created with Vite (JavaScript, ESLint)
+- root: `package.json` (tooling only), `scripts/` (Sonar helpers), `sonar-project.properties`
 
 Environment: Windows, **cmd** in the VS Code terminal. Give commands in cmd syntax
 (for example `copy`, not `cp`, and `set VAR=value`, not `export`).
@@ -218,6 +219,21 @@ frontend/
   - For a logged-in start: `tokenStorage.set('jwt')` plus `authApi.me.mockResolvedValue(user)`.
   - Mock every API the rendered pages call, e.g. `notesApi.list` whenever the dashboard is shown.
 - Page tests replace `RichTextEditor` with a `<textarea>` via `jest.mock` (TipTap can't be typed into in jsdom). The real editor is covered in `RichTextEditor.test.jsx`.
+
+## Code quality (SonarQube Cloud)
+
+- **Config:** `sonar-project.properties` in the repo root sets:
+  - organization `laibaamir657-blip`, project key `laibaamir657-blip_cohort-10-mern-18417-laiba`, host `https://sonarcloud.io`
+  - sources, tests, exclusions and the coverage report paths
+
+  When you add a new source or test folder, update `sonar.sources` / `sonar.tests` / `sonar.test.inclusions` too.
+- **Root `package.json`** (tooling only, `private: true`):
+  - `npm run test:all`: backend and frontend coverage, then `scripts/fix-lcov-paths.js`, which makes the LCOV paths repo-root relative. Without it, SonarQube shows 0% coverage.
+  - `npm run sonar`: `scripts/sonar.js` runs `@sonar/scan` with `sonar.branch.name` = the current git branch.
+- **The token is only ever read from the `SONAR_TOKEN` environment variable**, which the user sets with `set SONAR_TOKEN=...` in cmd.
+  - Never ask for it, print it, or write it to any file.
+  - Never run `npm run sonar` yourself.
+- Keep the coverage exclusions in sync in three places: `.c8rc.json`, `jest.config.cjs` and `sonar.coverage.exclusions`.
 
 ## How to work with me
 

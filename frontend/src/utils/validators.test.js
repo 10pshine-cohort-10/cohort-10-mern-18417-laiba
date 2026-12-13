@@ -1,4 +1,5 @@
 import {
+  isValidEmail,
   normalizeEmail,
   utf8ByteLength,
   validateEmail,
@@ -53,6 +54,25 @@ describe('validators', () => {
       for (const email of ['nope', 'a@b', '@b.co', 'a b@c.co', 'a@b .co', 'ann@@example.com']) {
         expect(validateEmail(email)).toBe('Enter a valid email address');
       }
+    });
+
+    it('uses the same email rule as the backend (isValidEmail)', () => {
+      for (const email of ['ann@example.com', 'a.b+tag@sub.example.co', 'a@b.c', 'a@.b.c', 'a@b.c.']) {
+        expect(isValidEmail(email)).toBe(true);
+      }
+      const bad = ['', 'nope', 'a@b', '@b.co', 'a@', 'a b@c.co', 'a@b .co', 'a@b.co\n', 'a\t@b.co',
+        'ann@@example.com', 'a@b@c.co', 'a@.b', 'a@b.', 'a@.', null, undefined, 42];
+      for (const email of bad) {
+        expect(isValidEmail(email)).toBe(false);
+      }
+    });
+
+    it('finishes quickly on a very long malicious input (no regex backtracking)', () => {
+      const evil = `a@${'a.'.repeat(50000)}@`; // made to be slow for backtracking regexes
+      const start = performance.now();
+      expect(isValidEmail(evil)).toBe(false);
+      expect(isValidEmail(`${'a'.repeat(100000)}@`)).toBe(false);
+      expect(performance.now() - start).toBeLessThan(100);
     });
 
     it('checks the 255-character limit after normalizing', () => {

@@ -8,7 +8,8 @@ export default function Navbar() {
 
   async function handleLogout() {
     await logout();
-    navigate('/login', { replace: true });
+    // void: navigate() has nothing to wait for with BrowserRouter; void marks that on purpose.
+    void navigate('/login', { replace: true });
   }
 
   return (

@@ -21,7 +21,8 @@ export default function LoginPage() {
   const onSubmit = handleSubmit(async ({ email, password }) => {
     await login({ email: email.trim(), password });
     // Back to the page the user originally wanted (remembered by ProtectedRoute), or "/".
-    navigate(getRedirectPath(location.state), { replace: true });
+    // void: navigate() has nothing to wait for with BrowserRouter; void marks that on purpose.
+    void navigate(getRedirectPath(location.state), { replace: true });
   });
 
   return (

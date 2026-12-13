@@ -9,15 +9,15 @@ Users sign up, log in and manage their own notes with a rich text editor. The st
 
 | Feature | Status |
 |---|---|
-| Sign up, log in, log out, "who am I" (JWT auth) | Done (backend) |
-| Create, read, update, delete and search your own notes | Done (backend) |
-| Rich text notes (HTML, sanitized on the server) | Done (backend) |
+| Sign up, log in, log out, "who am I" (JWT auth) | Done |
+| Create, read, update, delete and search your own notes | Done |
+| Rich text notes (TipTap editor, HTML sanitized on the server) | Done |
 | Structured logging with Pino (requests, errors, user activity) | Done |
 | Global error handling with clean JSON errors | Done |
 | Backend tests: Mocha, Chai, Sinon, Supertest, coverage with c8 | Done |
-| Frontend: React (Vite), React Router, rich text editor | In progress |
-| Frontend tests: Jest + React Testing Library | In progress |
-| SonarQube code quality analysis | In progress |
+| Frontend: React (Vite), React Router, login/signup, dashboard, editor, profile | Done |
+| Frontend tests: Jest + React Testing Library | Done |
+| SonarQube Cloud code quality analysis | Done (run manually, see [Code quality](#code-quality-sonarqube)) |
 
 ## Tech stack
 
@@ -31,9 +31,10 @@ Users sign up, log in and manage their own notes with a rich text editor. The st
 - Config: `dotenv`
 - Tests: Mocha, Chai v4, Sinon, Supertest, c8 (coverage)
 
-**Frontend** (in progress): React (Vite), React Router, a rich text editor, Jest and React Testing Library.
+**Frontend:** React (Vite), React Router, TipTap rich text editor, plain CSS, Jest and React Testing Library.
 
-**Quality and workflow:** Git feature branches, Pull Requests reviewed by CodeRabbit, SonarQube (in progress).
+**Quality and workflow:** Git feature branches, Pull Requests reviewed by CodeRabbit, SonarQube Cloud
+(`@sonar/scan`).
 
 ## Project structure
 
@@ -59,7 +60,12 @@ cohort-10-mern-18417-laiba/
 │   ├── .mocharc.json           # Mocha config
 │   ├── .c8rc.json              # coverage config
 │   └── package.json
-├── frontend/                   # React app (in progress)
+├── frontend/                   # React app (Vite): src/api, context, components, pages, hooks, utils
+├── scripts/
+│   ├── sonar.js                # npm run sonar: runs the SonarQube Cloud analysis for the current git branch
+│   └── fix-lcov-paths.js       # makes coverage file paths relative to the repo root (for SonarQube)
+├── sonar-project.properties    # SonarQube Cloud settings (no token!)
+├── package.json                # root tooling only: test:all, sonar
 ├── .coderabbit.yaml
 └── README.md
 ```
@@ -350,6 +356,135 @@ What is tested:
   `user_id` checks.
 - Every test file calls `sinon.restore()` after each test.
 
+### Frontend tests
+
+```cmd
+cd frontend
+npm test
+npm run test:coverage
+```
+
+Jest and React Testing Library cover the API client, auth state, routing guards, forms and validators,
+the dashboard, the note editor (the toolbar with a fake editor, plus a real TipTap render), and the
+profile. The API layer is mocked; no backend is needed.
+
+### All tests at once (from the repo root)
+
+```cmd
+npm run test:all
+```
+
+This runs the backend and frontend tests with coverage, writes `backend/coverage/lcov.info` and
+`frontend/coverage/lcov.info`, and rewrites their file paths so SonarQube can read them.
+
+## Code quality (SonarQube)
+
+The code is analysed with **SonarQube Cloud** (<https://sonarcloud.io>), organization
+`laibaamir657-blip`, project `laibaamir657-blip_cohort-10-mern-18417-laiba`. Automatic Analysis is turned
+off; the analysis runs from your machine with `npm run sonar`.
+
+| File | Purpose |
+|---|---|
+| `sonar-project.properties` | Server, organization, project key, which folders are sources and which are tests, exclusions, coverage report paths. Contains **no token**. |
+| `package.json` (root) | `@sonar/scan` (downloads its own Java, so Java doesn't need to be installed) and the scripts `test:all` and `sonar`. |
+| `scripts/sonar.js` | Checks that `SONAR_TOKEN` is set, reads the current git branch and runs the scanner with `sonar.branch.name=<branch>`. A feature branch is then analysed as that branch and doesn't overwrite `main`. |
+| `scripts/fix-lcov-paths.js` | c8 and Jest write paths like `src\app.js`; SonarQube needs `backend/src/app.js`. Without this, coverage would show 0%. |
+
+### Run an analysis (Windows, cmd)
+
+Run everything in the **same cmd window**: a `set` variable only lives in that window.
+
+```cmd
+cd C:\path\to\cohort-10-mern-18417-laiba
+set SONAR_TOKEN=paste-your-token-here
+npm install
+npm run test:all
+npm run sonar
+```
+
+- **`set SONAR_TOKEN=...`:** no quotes and no spaces around `=`. The token is never written to a file.
+  Don't commit it, don't paste it into issues or chats. If it leaks, revoke it on sonarcloud.io
+  (avatar → **My Account** → **Security**) and generate a new one.
+- **`npm install`** (repo root) is only needed the first time. Run it in `backend/` and `frontend/` too,
+  if you haven't already.
+- **`npm run test:all`** must run before `npm run sonar`, otherwise coverage is 0%.
+- **`npm run sonar`:** the first run downloads a Java runtime and the scanner engine (into
+  `%USERPROFILE%\.sonar`), so it takes longer. The `.scannerwork/` folder it creates is git-ignored.
+
+In PowerShell, use `$env:SONAR_TOKEN = "paste-your-token-here"` instead of `set`.
+
+### Where to see the results
+
+- Project dashboard: <https://sonarcloud.io/project/overview?id=laibaamir657-blip_cohort-10-mern-18417-laiba>
+- A feature branch appears under the **branch selector** at the top of the project page. The scanner also
+  prints a direct link at the end of the run.
+- Main tabs:
+  - **Overview:** quality gate status and new-code metrics.
+  - **Issues:** bugs, vulnerabilities, code smells.
+  - **Security Hotspots:** code to review by hand.
+  - **Measures → Coverage**.
+
+If SonarQube Cloud rejects the branch analysis (branch analysis can depend on your plan and on whether
+the repository is public), run the analysis from the `main` branch instead.
+
+### Quality profile and quality gate
+
+- A **quality profile** is the set of **rules** used to analyse a language. SonarQube Cloud's built-in
+  JavaScript profile is **"Sonar way"**. It is a curated set of rules for:
+  - bugs (e.g. unreachable code, wrong comparisons)
+  - vulnerabilities and security hotspots (e.g. unsafe regex, hard-coded secrets)
+  - maintainability (e.g. cognitive complexity, duplicated code, unused variables)
+
+  It covers JavaScript **and** JSX/React, so it checks both `backend/` and `frontend/`.
+- A **quality gate** is the pass/fail check run on each analysis. The built-in **"Sonar way"** gate
+  follows "Clean as You Code": it judges the **new code** (what changed compared to the main branch or the
+  previous version), not old code. Its conditions are roughly:
+  - no new issues
+  - all new security hotspots reviewed
+  - coverage on new code at least 80%
+  - duplication on new code at most 3%
+
+  The exact list is under **Quality Gates** in your organization.
+- On the free plan the built-in "Sonar way" gate is used. Custom quality gates may need a paid plan.
+
+### Create a custom JavaScript quality profile ("Configure rules for JavaScript")
+
+Do this on <https://sonarcloud.io>, logged in as the organization admin:
+
+1. **Open the organization.** Click your avatar (top right) → **My Organizations** → `laibaamir657-blip`.
+2. **Quality profiles.** In the organization menu, click **Quality Profiles**.
+3. **Copy "Sonar way".**
+   1. Scroll to the **JavaScript** section.
+   2. In the **Sonar way** row (marked *Built-in*), click the **⋮** (or ⚙) menu → **Copy**.
+   3. Enter the name `Notes App way` and click **Copy**. The new profile page opens.
+   4. Alternative: **Extend** instead of **Copy** creates a child profile that automatically receives
+      future Sonar way updates.
+4. **Add extra rules.**
+   1. On the new profile's page, click **Activate More**. The rules page opens, showing JavaScript rules
+      that are not active yet in this profile.
+   2. Type a rule name in the search box, click the rule, then **Activate** (keep or choose the severity)
+      → **Activate**.
+   3. Rules that are useful for this project:
+
+      | Rule (search for the name) | Key | Why |
+      |---|---|---|
+      | Console logging should not be used | `javascript:S2228` | The backend logs with Pino; stray `console.log` calls shouldn't ship. The `backend/scripts/check-db.js` tool prints to the console on purpose: mark those issues as **Accepted**. |
+      | Cyclomatic Complexity of functions should not be too high | `javascript:S1541` | Keeps functions small and testable (default threshold 10). |
+      | Functions should not have too many lines of code | `javascript:S138` | Same idea; you can lower the default (e.g. to 80) in the activation dialog. |
+      | Functions should not be nested too deeply | `javascript:S2004` | Avoids deeply nested callbacks. |
+      | Expressions should not be too complex | `javascript:S1067` | Long `&&` / `\|\|` chains are hard to read. |
+
+5. **Use it for this project.** Either:
+   - **Default for the whole organization:** on the **Quality Profiles** page, in the JavaScript section,
+     open the **⋮** menu of `Notes App way` → **Set as Default**; or
+   - **Only this project:** open the project → **Administration** (bottom of the left menu, or the ⋮ menu)
+     → **Quality Profiles** → in the **JavaScript** row choose `Notes App way`.
+6. **Re-run the analysis** (`npm run test:all`, then `npm run sonar`). The project's **Information** page
+   shows which profile was used.
+
+If a menu item is greyed out, your role or plan doesn't allow it. The built-in "Sonar way" profile is
+then still used.
+
 ## Git workflow
 
 1. **Fork.** This repository is a fork of the cohort repository
@@ -360,4 +495,5 @@ What is tested:
    changed and how to test it.
 4. **CodeRabbit review.** CodeRabbit reviews every PR automatically (see `.coderabbit.yaml`).
    All **HIGH** and **CRITICAL** findings must be fixed before the PR is merged.
-5. **Checks before a PR.** Run `npm test` and make sure all tests pass. Never commit `.env` or other secrets.
+5. **Checks before a PR.** Run `npm run test:all` (all tests must pass) and `npm run lint` in `frontend/`.
+   Optionally run `npm run sonar` and check the quality gate. Never commit `.env`, tokens or other secrets.

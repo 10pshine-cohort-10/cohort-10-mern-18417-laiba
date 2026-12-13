@@ -5,9 +5,22 @@ const EMAIL_MAX = 255;
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX_BYTES = 72; // bcrypt ignores everything after 72 bytes
 
-// Simple format check: something@something.something, no spaces.
-// The length is checked first, so the regex only ever runs on short strings.
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const WHITESPACE = /\s/;
+
+/**
+ * Simple format check: something@something.something, no spaces.
+ * Same rule as the frontend (frontend/src/utils/validators.js), and the same result
+ * as the old regex /^[^\s@]+@[^\s@]+\.[^\s@]+$/, but with plain string operations,
+ * so it runs in linear time even on very long, malicious input (no regex backtracking).
+ */
+function isValidEmail(email) {
+  if (typeof email !== 'string' || WHITESPACE.test(email)) return false;
+  const at = email.indexOf('@');
+  if (at <= 0 || at !== email.lastIndexOf('@')) return false; // exactly one @, not first
+  const domain = email.slice(at + 1);
+  const dot = domain.indexOf('.', 1); // a dot that is not the first character...
+  return dot !== -1 && dot < domain.length - 1; // ...and not the last one
+}
 
 function isNonEmptyString(value) {
   return typeof value === 'string' && value.trim().length > 0;
@@ -37,7 +50,7 @@ function checkEmail(email) {
   if (email.length > EMAIL_MAX) {
     return `Email must be at most ${EMAIL_MAX} characters`;
   }
-  if (!EMAIL_PATTERN.test(email)) {
+  if (!isValidEmail(email)) {
     return 'Email must be a valid email address';
   }
   return null;
@@ -142,4 +155,5 @@ module.exports = {
   validateNoteId,
   validateNoteBody,
   validateNoteSearch,
+  isValidEmail,
 };

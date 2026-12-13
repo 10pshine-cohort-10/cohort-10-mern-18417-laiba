@@ -7,8 +7,21 @@ export const EMAIL_MAX = 255;
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX_BYTES = 72; // bcrypt ignores everything after 72 bytes
 
-// Same pattern as the backend: something@something.something, no spaces.
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const WHITESPACE = /\s/;
+
+/**
+ * Same rule as the backend (isValidEmail in validate.js): something@something.something,
+ * no spaces. Plain string operations instead of a regex, so it runs in linear time even
+ * on very long, malicious input (no regex backtracking).
+ */
+export function isValidEmail(email) {
+  if (typeof email !== 'string' || WHITESPACE.test(email)) return false;
+  const at = email.indexOf('@');
+  if (at <= 0 || at !== email.lastIndexOf('@')) return false; // exactly one @, not first
+  const domain = email.slice(at + 1);
+  const dot = domain.indexOf('.', 1); // a dot that is not the first character...
+  return dot !== -1 && dot < domain.length - 1; // ...and not the last one
+}
 
 /** Number of bytes the text takes in UTF-8 (é = 2, most emoji = 4). */
 export function utf8ByteLength(text) {
@@ -31,7 +44,7 @@ export function validateEmail(email) {
   const normalized = normalizeEmail(email);
   if (!normalized) return 'Email is required';
   if (normalized.length > EMAIL_MAX) return `Email must be at most ${EMAIL_MAX} characters`;
-  if (!EMAIL_PATTERN.test(normalized)) return 'Enter a valid email address';
+  if (!isValidEmail(normalized)) return 'Enter a valid email address';
   return '';
 }
 

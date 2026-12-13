@@ -36,4 +36,8 @@ async function main() {
   }
 }
 
-main();
+// main() reports its own errors; this catch is a safety net for anything unexpected.
+main().catch((err) => {
+  console.error(`ERROR: ${err.message}`);
+  process.exitCode = 1;
+});
