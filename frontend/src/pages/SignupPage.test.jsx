@@ -30,7 +30,9 @@ const field = {
 
 async function fillAndSubmit(user, values = VALID) {
   for (const [key, value] of Object.entries(values)) {
-    if (value) await user.type(field[key](), value);
+    if (value) {
+      await user.type(field[key](), value);
+    }
   }
   await user.click(screen.getByRole('button', { name: 'Create account' }));
 }

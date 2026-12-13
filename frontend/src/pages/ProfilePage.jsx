@@ -23,10 +23,14 @@ export default function ProfilePage() {
     authApi
       .me()
       .then((profile) => {
-        if (!cancelled) setResult({ key: reloadCount, profile, error: null });
+        if (!cancelled) {
+          setResult({ key: reloadCount, profile, error: null });
+        }
       })
       .catch((error) => {
-        if (!cancelled) setResult({ key: reloadCount, profile: null, error: toDisplayError(error) });
+        if (!cancelled) {
+          setResult({ key: reloadCount, profile: null, error: toDisplayError(error) });
+        }
       });
     return () => {
       cancelled = true;
@@ -41,7 +45,9 @@ export default function ProfilePage() {
   }
 
   function renderDetails() {
-    if (loading) return <LoadingScreen message="Loading your profile…" />;
+    if (loading) {
+      return <LoadingScreen message="Loading your profile…" />;
+    }
 
     if (result.error) {
       return (

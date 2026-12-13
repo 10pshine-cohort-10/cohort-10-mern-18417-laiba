@@ -28,7 +28,9 @@ async function fail(middleware, reqOverrides, message) {
   const err = await catchError(() => middleware(mockReq(reqOverrides), mockRes(), next));
   expect(err).to.be.instanceOf(BadRequestError);
   expect(err.statusCode).to.equal(400);
-  if (message) expect(err.message).to.equal(message);
+  if (message) {
+    expect(err.message).to.equal(message);
+  }
   expect(next.called).to.equal(false);
 }
 

@@ -6,7 +6,9 @@ const BLOCK_SELECTOR = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, div';
 
 /** "<p>Hello</p><p>world</p>" -> "Hello world" */
 export function htmlToPlainText(html) {
-  if (!html) return '';
+  if (!html) {
+    return '';
+  }
 
   const doc = new DOMParser().parseFromString(String(html), 'text/html');
   // Keep words of separate blocks/lines apart.
@@ -19,7 +21,9 @@ export function htmlToPlainText(html) {
 /** Plain-text preview, cut at a word boundary with "…". */
 export function getPreview(html, maxLength = 160) {
   const text = htmlToPlainText(html);
-  if (text.length <= maxLength) return text;
+  if (text.length <= maxLength) {
+    return text;
+  }
 
   const cut = text.slice(0, maxLength);
   const lastSpace = cut.lastIndexOf(' ');

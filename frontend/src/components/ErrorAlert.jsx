@@ -3,7 +3,9 @@
  * Renders nothing when there is no message.
  */
 export default function ErrorAlert({ message, requestId }) {
-  if (!message) return null;
+  if (!message) {
+    return null;
+  }
 
   return (
     <div className="alert alert--error" role="alert">

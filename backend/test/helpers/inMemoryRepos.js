@@ -48,13 +48,17 @@ function installInMemoryRepos() {
   });
   sinon.stub(noteRepository, 'updateForUser').callsFake(async (id, userId, { title, content }) => {
     const note = findNote(id, userId);
-    if (!note) return false;
+    if (!note) {
+      return false;
+    }
     Object.assign(note, { title, content, updated_at: now() });
     return true;
   });
   sinon.stub(noteRepository, 'deleteForUser').callsFake(async (id, userId) => {
     const index = notes.findIndex((n) => n.id === id && n.user_id === userId);
-    if (index === -1) return false;
+    if (index === -1) {
+      return false;
+    }
     notes.splice(index, 1);
     return true;
   });

@@ -15,9 +15,13 @@ const WHITESPACE = /\s/;
  * on very long, malicious input (no regex backtracking).
  */
 export function isValidEmail(email) {
-  if (typeof email !== 'string' || WHITESPACE.test(email)) return false;
+  if (typeof email !== 'string' || WHITESPACE.test(email)) {
+    return false;
+  }
   const at = email.indexOf('@');
-  if (at <= 0 || at !== email.lastIndexOf('@')) return false; // exactly one @, not first
+  if (at <= 0 || at !== email.lastIndexOf('@')) {
+    return false; // exactly one @, not first
+  }
   const domain = email.slice(at + 1);
   const dot = domain.indexOf('.', 1); // a dot that is not the first character...
   return dot !== -1 && dot < domain.length - 1; // ...and not the last one
@@ -35,16 +39,26 @@ export function normalizeEmail(email) {
 
 export function validateName(name) {
   const trimmed = String(name ?? '').trim();
-  if (!trimmed) return 'Name is required';
-  if (trimmed.length > NAME_MAX) return `Name must be at most ${NAME_MAX} characters`;
+  if (!trimmed) {
+    return 'Name is required';
+  }
+  if (trimmed.length > NAME_MAX) {
+    return `Name must be at most ${NAME_MAX} characters`;
+  }
   return '';
 }
 
 export function validateEmail(email) {
   const normalized = normalizeEmail(email);
-  if (!normalized) return 'Email is required';
-  if (normalized.length > EMAIL_MAX) return `Email must be at most ${EMAIL_MAX} characters`;
-  if (!isValidEmail(normalized)) return 'Enter a valid email address';
+  if (!normalized) {
+    return 'Email is required';
+  }
+  if (normalized.length > EMAIL_MAX) {
+    return `Email must be at most ${EMAIL_MAX} characters`;
+  }
+  if (!isValidEmail(normalized)) {
+    return 'Enter a valid email address';
+  }
   return '';
 }
 
@@ -55,8 +69,12 @@ export function validateLoginPassword(password) {
 
 /** For signup: 8 characters minimum, 72 bytes (UTF-8) maximum. */
 export function validateNewPassword(password) {
-  if (!password) return 'Password is required';
-  if (password.length < PASSWORD_MIN) return `Password must be at least ${PASSWORD_MIN} characters`;
+  if (!password) {
+    return 'Password is required';
+  }
+  if (password.length < PASSWORD_MIN) {
+    return `Password must be at least ${PASSWORD_MIN} characters`;
+  }
   if (utf8ByteLength(password) > PASSWORD_MAX_BYTES) {
     return `Password is too long: max ${PASSWORD_MAX_BYTES} bytes (accented letters and emoji count as 2–4)`;
   }
@@ -64,8 +82,12 @@ export function validateNewPassword(password) {
 }
 
 export function validatePasswordConfirmation(password, confirmPassword) {
-  if (!confirmPassword) return 'Please confirm your password';
-  if (password !== confirmPassword) return 'Passwords do not match';
+  if (!confirmPassword) {
+    return 'Please confirm your password';
+  }
+  if (password !== confirmPassword) {
+    return 'Passwords do not match';
+  }
   return '';
 }
 
@@ -77,8 +99,12 @@ export const CONTENT_MAX_BYTES = 500 * 1024; // backend limit: ~500 KB of HTML
 
 export function validateNoteTitle(title) {
   const trimmed = String(title ?? '').trim();
-  if (!trimmed) return 'Title is required';
-  if (trimmed.length > TITLE_MAX) return `Title must be at most ${TITLE_MAX} characters`;
+  if (!trimmed) {
+    return 'Title is required';
+  }
+  if (trimmed.length > TITLE_MAX) {
+    return `Title must be at most ${TITLE_MAX} characters`;
+  }
   return '';
 }
 

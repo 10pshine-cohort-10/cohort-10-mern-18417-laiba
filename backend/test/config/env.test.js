@@ -14,8 +14,11 @@ function loadEnvWith(changes) {
   const configStub = sinon.stub(dotenv, 'config').returns({ parsed: {} });
 
   for (const [key, value] of Object.entries(changes)) {
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
+    if (value === undefined) {
+      delete process.env[key];
+    } else {
+      process.env[key] = value;
+    }
   }
   delete require.cache[ENV_PATH];
 

@@ -24,7 +24,9 @@ const EXTENSIONS = [
 
 /** Which marks/blocks are active at the cursor, and whether undo/redo are possible. */
 function selectToolbarState({ editor }) {
-  if (!editor) return null;
+  if (!editor) {
+    return null;
+  }
   return {
     bold: editor.isActive('bold'),
     italic: editor.isActive('italic'),
@@ -67,7 +69,9 @@ const BLOCK_BUTTONS = [
 export function EditorToolbar({ editor, state, disabled = false }) {
   const [linkError, setLinkError] = useState('');
 
-  if (!editor || !state) return null;
+  if (!editor || !state) {
+    return null;
+  }
 
   const run = (command) => () => {
     setLinkError('');
@@ -78,7 +82,9 @@ export function EditorToolbar({ editor, state, disabled = false }) {
     setLinkError('');
     const current = editor.getAttributes('link').href ?? '';
     const input = window.prompt('Link address (http, https or mailto). Leave empty to remove the link.', current);
-    if (input === null) return; // cancelled
+    if (input === null) {
+      return; // cancelled
+    }
 
     if (input.trim() === '') {
       editor.chain().focus().extendMarkRange('link').unsetLink().run();

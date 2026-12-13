@@ -33,14 +33,18 @@ export default function DashboardPage() {
       .list(searchTerm, { signal: controller.signal })
       .then((notes) => setResult({ key: requestKey, notes, error: null }))
       .catch((error) => {
-        if (error?.name === 'AbortError') return; // a newer search replaced this one
+        if (error?.name === 'AbortError') {
+          return; // a newer search replaced this one
+        }
         setResult({ key: requestKey, notes: [], error: toDisplayError(error) });
       });
     return () => controller.abort();
   }, [searchTerm, requestKey]);
 
   async function handleDelete(note) {
-    if (!window.confirm(`Delete "${note.title}"? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete "${note.title}"? This cannot be undone.`)) {
+      return;
+    }
 
     setActionError(null);
     setDeletingId(note.id);

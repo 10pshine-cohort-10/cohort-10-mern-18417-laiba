@@ -38,14 +38,24 @@ export function formatDateTime(value) {
  */
 export function formatRelativeTime(value, now = new Date()) {
   const date = toDate(value);
-  if (!date) return '';
+  if (!date) {
+    return '';
+  }
 
   const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
   const abs = Math.abs(seconds);
 
-  if (abs < 45) return 'just now';
-  if (abs < HOUR) return relativeFormat.format(Math.round(seconds / MINUTE), 'minute');
-  if (abs < DAY) return relativeFormat.format(Math.round(seconds / HOUR), 'hour');
-  if (abs < WEEK) return relativeFormat.format(Math.round(seconds / DAY), 'day');
+  if (abs < 45) {
+    return 'just now';
+  }
+  if (abs < HOUR) {
+    return relativeFormat.format(Math.round(seconds / MINUTE), 'minute');
+  }
+  if (abs < DAY) {
+    return relativeFormat.format(Math.round(seconds / HOUR), 'hour');
+  }
+  if (abs < WEEK) {
+    return relativeFormat.format(Math.round(seconds / DAY), 'day');
+  }
   return `on ${formatDate(date)}`;
 }

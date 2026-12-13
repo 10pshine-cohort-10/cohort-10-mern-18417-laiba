@@ -13,6 +13,11 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // Always use { } after if / else / for / while / do, even for one line
+      // (same as SonarQube rule S121 in our "Notes App JavaScript" profile).
+      curly: ['error', 'all'],
+    },
   },
   {
     // Jest test files and test helpers

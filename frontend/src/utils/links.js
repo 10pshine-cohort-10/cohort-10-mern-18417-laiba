@@ -13,7 +13,9 @@ const HAS_SCHEME = /^[a-z][a-z\d+.-]*:/i;
  */
 export function normalizeLinkUrl(input) {
   const value = String(input ?? '').trim();
-  if (!value) return null;
+  if (!value) {
+    return null;
+  }
 
   const candidate = HAS_SCHEME.test(value) ? value : `https://${value}`;
   let url;
@@ -23,8 +25,12 @@ export function normalizeLinkUrl(input) {
     return null;
   }
 
-  if (!ALLOWED_LINK_PROTOCOLS.includes(url.protocol)) return null;
-  if (url.protocol !== 'mailto:' && !url.hostname) return null;
+  if (!ALLOWED_LINK_PROTOCOLS.includes(url.protocol)) {
+    return null;
+  }
+  if (url.protocol !== 'mailto:' && !url.hostname) {
+    return null;
+  }
   return url.href;
 }
 

@@ -14,9 +14,13 @@ const WHITESPACE = /\s/;
  * so it runs in linear time even on very long, malicious input (no regex backtracking).
  */
 function isValidEmail(email) {
-  if (typeof email !== 'string' || WHITESPACE.test(email)) return false;
+  if (typeof email !== 'string' || WHITESPACE.test(email)) {
+    return false;
+  }
   const at = email.indexOf('@');
-  if (at <= 0 || at !== email.lastIndexOf('@')) return false; // exactly one @, not first
+  if (at <= 0 || at !== email.lastIndexOf('@')) {
+    return false; // exactly one @, not first
+  }
   const domain = email.slice(at + 1);
   const dot = domain.indexOf('.', 1); // a dot that is not the first character...
   return dot !== -1 && dot < domain.length - 1; // ...and not the last one

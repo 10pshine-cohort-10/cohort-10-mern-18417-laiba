@@ -18,7 +18,9 @@ export function useForm(initialValues, validate) {
     const { name, value } = event.target;
     setValues((current) => ({ ...current, [name]: value }));
     setFieldErrors((current) => {
-      if (!current[name]) return current;
+      if (!current[name]) {
+        return current;
+      }
       const next = { ...current };
       delete next[name];
       return next;
@@ -32,7 +34,9 @@ export function useForm(initialValues, validate) {
   const handleSubmit = useCallback(
     (onValid) => async (event) => {
       event.preventDefault();
-      if (submitting) return;
+      if (submitting) {
+        return;
+      }
 
       const errors = validate(values);
       setFieldErrors(errors);

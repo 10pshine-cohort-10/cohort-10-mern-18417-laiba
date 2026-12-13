@@ -7,8 +7,11 @@
 export function fakeResponse(status, body, headers = {}) {
   const lower = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
   let text = '';
-  if (typeof body === 'string') text = body;
-  else if (body !== undefined) text = JSON.stringify(body);
+  if (typeof body === 'string') {
+    text = body;
+  } else if (body !== undefined) {
+    text = JSON.stringify(body);
+  }
 
   return {
     ok: status >= 200 && status < 300,

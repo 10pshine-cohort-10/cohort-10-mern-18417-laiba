@@ -33,19 +33,27 @@ export default function AuthProvider({ children }) {
 
   // On startup: restore the session from the stored token.
   useEffect(() => {
-    if (!tokenStorage.get()) return undefined;
+    if (!tokenStorage.get()) {
+      return undefined;
+    }
 
     let cancelled = false;
     authApi
       .me()
       .then((me) => {
-        if (!cancelled) setUser(me);
+        if (!cancelled) {
+          setUser(me);
+        }
       })
       .catch(() => {
-        if (!cancelled) clearSession(); // invalid/expired token or server unreachable
+        if (!cancelled) {
+          clearSession(); // invalid/expired token or server unreachable
+        }
       })
       .finally(() => {
-        if (!cancelled) setInitializing(false);
+        if (!cancelled) {
+          setInitializing(false);
+        }
       });
 
     return () => {

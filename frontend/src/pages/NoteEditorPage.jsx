@@ -42,7 +42,9 @@ function NoteEditor({ noteId }) {
   const busy = saving || deleting;
 
   useEffect(() => {
-    if (isNew) return undefined;
+    if (isNew) {
+      return undefined;
+    }
 
     const controller = new AbortController();
     notesApi
@@ -55,7 +57,9 @@ function NoteEditor({ noteId }) {
         setLoadState({ status: 'ready', error: null });
       })
       .catch((error) => {
-        if (error?.name === 'AbortError') return;
+        if (error?.name === 'AbortError') {
+          return;
+        }
         // 404 = missing or someone else's note; 400 = not a valid id. Both: "not found".
         const notFound = error instanceof ApiError && (error.status === 404 || error.status === 400);
         setLoadState({ status: notFound ? 'notFound' : 'error', error: toDisplayError(error) });
@@ -65,7 +69,9 @@ function NoteEditor({ noteId }) {
 
   // Warn before closing the tab or reloading with unsaved changes.
   useEffect(() => {
-    if (!dirty) return undefined;
+    if (!dirty) {
+      return undefined;
+    }
     const warn = (event) => {
       event.preventDefault();
       event.returnValue = '';
@@ -90,7 +96,9 @@ function NoteEditor({ noteId }) {
 
   async function handleSave(event) {
     event.preventDefault();
-    if (busy) return;
+    if (busy) {
+      return;
+    }
 
     const errors = validateNoteForm({ title, content });
     setFieldErrors(errors);
@@ -99,7 +107,9 @@ function NoteEditor({ noteId }) {
       document.getElementById('title')?.focus();
       return;
     }
-    if (errors.content) return;
+    if (errors.content) {
+      return;
+    }
 
     const payload = { title: title.trim(), content };
     setSaving(true);
@@ -130,13 +140,17 @@ function NoteEditor({ noteId }) {
   }
 
   function handleCancel() {
-    if (dirty && !window.confirm(DISCARD_MESSAGE)) return;
+    if (dirty && !window.confirm(DISCARD_MESSAGE)) {
+      return;
+    }
     // void: navigate() has nothing to wait for with BrowserRouter; void marks that on purpose.
     void navigate('/');
   }
 
   async function handleDelete() {
-    if (!window.confirm(`Delete "${note?.title ?? title}"? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete "${note?.title ?? title}"? This cannot be undone.`)) {
+      return;
+    }
 
     setFormError(null);
     setDeleting(true);

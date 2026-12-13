@@ -21,8 +21,12 @@ beforeEach(() => {
 });
 
 async function fillAndSubmit(user, { email = 'ann@example.com', password = 'Secret123' } = {}) {
-  if (email) await user.type(screen.getByLabelText('Email'), email);
-  if (password) await user.type(screen.getByLabelText('Password'), password);
+  if (email) {
+    await user.type(screen.getByLabelText('Email'), email);
+  }
+  if (password) {
+    await user.type(screen.getByLabelText('Password'), password);
+  }
   await user.click(screen.getByRole('button', { name: 'Log in' }));
 }
 

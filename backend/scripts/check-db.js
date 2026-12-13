@@ -22,7 +22,9 @@ async function main() {
     }
   } catch (err) {
     console.error(`ERROR: database check failed: ${err.message}`);
-    if (err.code) console.error(`Code: ${err.code}`);
+    if (err.code) {
+      console.error(`Code: ${err.code}`);
+    }
     process.exitCode = 1;
   } finally {
     if (pool) {

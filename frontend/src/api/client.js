@@ -27,14 +27,20 @@ let unauthorizedHandler = null;
 export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;
   return () => {
-    if (unauthorizedHandler === handler) unauthorizedHandler = null;
+    if (unauthorizedHandler === handler) {
+      unauthorizedHandler = null;
+    }
   };
 }
 
 async function parseBody(response) {
-  if (response.status === 204) return null;
+  if (response.status === 204) {
+    return null;
+  }
   const text = await response.text();
-  if (!text) return null;
+  if (!text) {
+    return null;
+  }
   try {
     return JSON.parse(text);
   } catch {
@@ -55,10 +61,14 @@ async function parseBody(response) {
  */
 export async function apiRequest(path, { method = 'GET', body, auth = true, signal } = {}) {
   const headers = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
 
   const token = auth ? tokenStorage.get() : null;
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
 
   let response;
   try {
@@ -69,7 +79,9 @@ export async function apiRequest(path, { method = 'GET', body, auth = true, sign
       signal,
     });
   } catch (err) {
-    if (err?.name === 'AbortError') throw err; // caller cancelled on purpose
+    if (err?.name === 'AbortError') {
+      throw err; // caller cancelled on purpose
+    }
     throw new ApiError('Cannot reach the server. Please check your connection and try again.', { status: 0 });
   }
 

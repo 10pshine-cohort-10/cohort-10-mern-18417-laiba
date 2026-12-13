@@ -35,7 +35,9 @@ const OPTIONS = {
     a: (tagName, attribs) => {
       const { href, target } = attribs;
       const safe = {};
-      if (href) safe.href = href;
+      if (href) {
+        safe.href = href;
+      }
       if (target === '_blank') {
         safe.target = '_blank';
         safe.rel = 'noopener noreferrer';
@@ -51,7 +53,9 @@ const OPTIONS = {
  * @returns {string}
  */
 function sanitizeRichText(html) {
-  if (typeof html !== 'string' || html.length === 0) return '';
+  if (typeof html !== 'string' || html.length === 0) {
+    return '';
+  }
   return sanitizeHtml(html, OPTIONS);
 }
 
