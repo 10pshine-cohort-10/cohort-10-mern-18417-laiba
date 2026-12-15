@@ -1,0 +1,6 @@
+{
+  "spec": "test/**/*.test.js",
+  "recursive": true,
+  "require": ["test/setup.js"],
+  "timeout": 10000
+}
